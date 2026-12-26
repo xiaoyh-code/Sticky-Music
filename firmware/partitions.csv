@@ -1,0 +1,4 @@
+# Name, Type, SubType, Offset, Size
+nvs, data, nvs, 0x9000, 0x7d000
+phy_init, data, phy, 0x88000, 0x1000
+music, app, factory, 0x90000, 0x600000

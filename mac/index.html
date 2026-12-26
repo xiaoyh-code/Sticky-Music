@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sticky Music</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e8e9e3;color:#192625;font:16px/1.55 "Helvetica Neue","PingFang HK",sans-serif}
+main{width:min(1090px,94%);margin:0 auto;min-height:100svh;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 296px;gap:clamp(30px,5vw,72px);padding:30px 0}
+aside{padding:12px 0}
+h1{font:normal clamp(38px,4.4vw,56px)/1 Georgia,serif;letter-spacing:-.055em;margin:0 0 16px}
+small,summary,legend{font-weight:600;font-size:15px}
+#link{font-size:15px;color:#40514c;display:flex;align-items:center;gap:9px;margin:0 0 26px}
+#link:before{content:"";background:#6c766f;border-radius:50%;width:10px;height:10px}
+#link[data-on="true"]:before{background:#197349}
+fieldset{padding:0;margin:20px 0;border:0}
+legend{padding:0;margin-bottom:8px}
+.group{display:flex;gap:4px}
+button,input{font:inherit;border:0;border-radius:9px;min-height:44px}
+button,summary{cursor:pointer}
+.group button{flex:1;font-size:15px;background:transparent;color:inherit;border:1px solid #68746e}
+.group button:hover{background:#d4dcd4}
+.group button[aria-pressed="true"],form button{background:#203f36;color:white;border-color:#203f36}
+:focus-visible{outline:3px solid #275cd4;outline-offset:3px}
+details{border-block:1px solid #a5ada7;padding:13px 0}
+summary{padding:6px 0}
+form{display:grid;gap:12px;padding:12px 0}
+input{width:100%;display:block;padding:8px 10px;margin-top:5px}
+form button:disabled{opacity:.5;cursor:default}
+p,output,label{font-size:15px;color:#43544d}
+output{display:block}
+#shell{justify-self:center;width:min(100%,462px,53svh);border-radius:24px;padding:clamp(10px,1.4vw,18px);background:#fdfcf8;box-shadow:inset 0 -3px 2px #c8cbc6,0 24px 48px #1a322621,0 4px 7px #1a32261f}
+#shell.wide{width:100%}
+#screen{position:relative;aspect-ratio:3/5;background:#fff;border:1px solid #727873}
+.wide #screen{aspect-ratio:5/3}
+img{width:100%;height:100%;display:block;position:absolute}
+#screen button{position:absolute;border-radius:4px;background:transparent;min-height:0;touch-action:manipulation}
+#screen button:hover{box-shadow:inset 0 0 0 2px #38865c}
+#screen button:active{background:#297a4e44}
+#cover{left:5%;top:8.5%;width:90%;height:54%}
+#prev,#toggle,#next{width:29.58%;height:15%;top:84.5%}
+#prev{left:5%}#toggle{left:35.21%}#next{left:64.8%}
+.wide #cover{left:3%;top:5%;width:54%;height:90%}
+.wide #prev,.wide #toggle,.wide #next{top:70.8%;height:25%;width:13%}
+.wide #prev{left:58.25%}.wide #toggle{left:71.25%}.wide #next{left:85%}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:26px;width:min(94%,540px);padding:18px 0}aside{padding:0 10px}h1{font-size:38px}#shell{width:min(100%,50svh)}}
+#devices{top:0;left:0;width:100%;height:8%}
+.wide #devices{left:58%;width:42%;height:17%}
+#login{background:#203f36;color:white;padding:8px 16px;margin:10px 0}
+code{overflow-wrap:anywhere}
+</style>
+<main>
+<section id="shell" aria-label="Sticky 互動預覽">
+<div id="screen">
+<img id="image" alt="正在連接 Spotify">
+<button id="devices" aria-label="選擇播放裝置"></button>
+<button id="cover" aria-label="按封面播放或暫停"></button>
+<button id="prev" aria-label="上一首"></button>
+<button id="toggle" aria-label="播放或暫停"></button>
+<button id="next" aria-label="下一首"></button>
+</div>
+</section>
+<aside>
+<h1>Sticky Music</h1>
+<div id="link" role="status">正在連接</div>
+<fieldset><legend>預覽方向</legend>
+<div class="group" id="view"><button value="portrait">直向</button><button value="landscape">橫向</button><button value="auto">跟隨實機</button></div>
+</fieldset>
+<details><summary>Wi-Fi 配對</summary>
+<form><small>用 USB 接駁 Sticky，輸入 Mac 所在網絡嘅 2.4 GHz Wi-Fi 資料。</small>
+<label>網絡名稱<input name="ssid" required maxlength="32" autocomplete="off"></label>
+<label>密碼<input name="password" type="password" required minlength="8" maxlength="63" autocomplete="off"></label>
+<button id="pair" disabled>經 USB 配對</button>
+</form>
+</details>
+<details><summary>Spotify Connect 裝置</summary>
+<p id="auth"></p>
+<div id="setup">
+<p><a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a> 建立 Web API App，Redirect URI 填入</p>
+<code>http://127.0.0.1:47361/callback</code>
+<label>Client ID<input id="client" maxlength="32" autocomplete="off"></label>
+<button id="login">登入 Spotify</button>
+</div></details>
+<output role="status"></output>
+<p>撳封面播放或暫停。實機亦可以左右掃轉歌，平放時會保留上次方向。</p>
+</aside>
+</main>
+<script>
+const find = query => document.querySelector(query)
+let view = 'portrait', last = '', current
+const statusText = find('output')
+function select(group, value) {
+  document.querySelectorAll(group+' button').forEach(b => b.setAttribute('aria-pressed', String(b.value === value)))
+}
+function paint() {
+  if (!current) return
+  const direction = view === 'auto' ? (current.angle%2 ? 'portrait' : 'landscape') : view
+  find('#auth').textContent=current.authorized?'已授權。撳畫面頂部揀播放裝置。':'授權後可切換 Mac、手機同喇叭。'
+  select('#view', view)
+  const link = find('#link')
+  link.dataset.on = Boolean(current.wifi || current.usb)
+  link.textContent = current.wifi ? 'Wi-Fi 已連接 · '+current.wifi : current.usb ? 'USB 已連接' : '只限 Mac 預覽'
+  find('#pair').disabled = !current.usb
+  if (current.message) statusText.textContent = current.message
+  else if (current.wifi) statusText.textContent = ''
+  const src = '/'+direction+'?v='+current.version+'&battery='+current.battery
+  if (last === src || !current.version) return
+  last = src
+  find('#shell').classList.toggle('wide',direction==='landscape')
+  find('#image').src = src
+  find('#image').alt = current.song.title + ' · ' + current.song.artist + (current.battery>=0 ? ' · 電量 '+current.battery+'%' : '')
+  find('#toggle').setAttribute('aria-label', current.song.state === 'playing' ? '暫停' : '播放')
+}
+async function refresh() {
+  try {
+    current = await (await fetch('/state')).json()
+    paint()
+  } catch {
+    find('#link').textContent = 'Mac 服務已離線'
+    find('#link').dataset.on = false
+    find('#pair').disabled = true
+  }
+}
+async function post(path, body) {
+  try {
+    const result = await fetch('/'+path,{method:'POST',headers:{'X-Sticky':'1'},body:JSON.stringify(body)})
+    if (!result.ok) throw Error()
+    statusText.textContent = ''
+    await refresh()
+    return true
+  } catch {
+    statusText.textContent = path === 'wifi' ? '請檢查 USB 連線及 Wi-Fi 資料。' : '請檢查 Mac 連線。'
+    return false
+  }
+}
+find('#login').onclick=async()=>{
+  const client=find('#client').value.trim()
+  const response=await fetch('/login',{method:'POST',headers:{'X-Sticky':'1'},body:JSON.stringify({client})})
+  if(response.ok) location.assign((await response.json()).url)
+  else statusText.textContent='請檢查 Client ID'
+}
+find('#cover').onclick=event=>{
+  const rect=event.currentTarget.getBoundingClientRect()
+  const row=Math.max(0,Math.min(4,Math.floor(5*(event.clientY-rect.top)/rect.height)))
+  post('control',{action:current.song.menu?String(row):'toggle'})
+}
+for (const [id,action] of Object.entries({devices:'devices',prev:'previous',toggle:'toggle',next:'next'})) {
+  find('#'+id).onclick = () => post('control',{action})
+}
+document.querySelectorAll('#view button').forEach(b=>b.onclick=()=>{view=b.value;paint()})
+find('form').onsubmit=async event=>{
+  event.preventDefault()
+  const form=event.target
+  if(await post('wifi',Object.fromEntries(new FormData(form)))) form.reset()
+}
+refresh()
+setInterval(refresh,800)
+</script>
+</html>

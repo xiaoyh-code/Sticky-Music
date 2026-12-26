@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Sticky Music</string>
+<key>CFBundleDisplayName</key><string>Sticky Music</string>
+<key>CFBundleIdentifier</key><string>local.stickymusic.player</string>
+<key>CFBundleExecutable</key><string>StickyMusic</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>LSUIElement</key><true/>
+<key>NSAppleEventsUsageDescription</key><string>讀取 Spotify 歌曲資料及接收 Sticky 播放指令。</string>
+<key>NSLocalNetworkUsageDescription</key><string>連接同一 Wi-Fi 上已配對的 Sticky。</string>
+</dict></plist>
